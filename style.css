@@ -118,3 +118,54 @@ header h1 {
     font-size: 17px;
     margin-bottom: 12px;
 }
+/* CUSTOMER CARDS */
+
+.customer-item {
+    background-color: #f8fafc;
+    padding: 16px;
+    margin-top: 12px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.customer-item h3 {
+    color: #142b42;
+    margin-bottom: 8px;
+}
+
+.customer-item p {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+/* CUSTOMER ACTION BUTTONS */
+
+.customer-item button {
+    padding: 10px 15px;
+    margin: 8px 5px 0 0;
+    border: none;
+    border-radius: 7px;
+    color: white;
+    background-color: #16845b;
+    font-weight: bold;
+}
+
+.customer-item button:last-child {
+    background-color: #142b42;
+}
+
+/* TRANSACTION RECORDS */
+
+.transaction-item {
+    padding: 14px;
+    margin-top: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    border-radius: 8px;
+}
+
+.transaction-item p {
+    font-size: 13px;
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+}
