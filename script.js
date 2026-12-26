@@ -1,120 +1,466 @@
-/* GENERAL SETTINGS */
+// =================================
+// MY LOCAL BANKING
+// DATABASE CONNECTION
+// =================================
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+const DB_NAME = "MyLocalBankingDB";
+const DB_VERSION = 1;
+
+let db;
+
+function openDatabase() {
+    return new Promise((resolve, reject) => {
+
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = function(event) {
+
+            const database = event.target.result;
+
+            if (!database.objectStoreNames.contains("customers")) {
+                database.createObjectStore("customers", {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+            }
+
+            if (!database.objectStoreNames.contains("transactions")) {
+                database.createObjectStore("transactions", {
+                    keyPath: "id",
+                    autoIncrement: true
+                });
+            }
+        };
+
+        request.onsuccess = function(event) {
+            resolve(event.target.result);
+        };
+
+        request.onerror = function() {
+            reject(request.error);
+        };
+    });
 }
 
-body {
-    font-family: Arial, sans-serif;
-    background-color: #f1f4f8;
-    color: #1e293b;
+
+// =================================
+// DATABASE HELPERS
+// =================================
+
+function getAllRecords(storeName) {
+    return new Promise((resolve, reject) => {
+
+        const transaction = db.transaction(storeName, "readonly");
+        const store = transaction.objectStore(storeName);
+        const request = store.getAll();
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+
+    });
 }
 
-/* MAIN APP */
 
-#app {
-    width: 100%;
-    min-height: 100vh;
+function saveRecord(storeName, record) {
+    return new Promise((resolve, reject) => {
+
+        const transaction = db.transaction(storeName, "readwrite");
+        const store = transaction.objectStore(storeName);
+        const request = store.put(record);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+
+    });
 }
 
-/* HEADER */
 
-header {
-    background-color: #142b42;
-    color: white;
-    padding: 25px 20px;
+function addRecord(storeName, record) {
+    return new Promise((resolve, reject) => {
+
+        const transaction = db.transaction(storeName, "readwrite");
+        const store = transaction.objectStore(storeName);
+        const request = store.add(record);
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+
+    });
 }
 
-header h1 {
-    font-size: 22px;
-    letter-spacing: 1px;
+
+// =================================
+// MONEY CALCULATION
+// =================================
+
+function formatMoney(amount) {
+
+    return new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN"
+    }).format(amount);
+
 }
 
-/* DASHBOARD */
 
-#dashboard {
-    padding: 20px;
+async function calculateBalance(customerId) {
+
+    const transactions = await getAllRecords("transactions");
+
+    return transactions
+        .filter(item => item.customerId === customerId)
+        .reduce((balance, item) => {
+
+            if (item.type === "deposit") {
+                return balance + item.amount;
+            }
+
+            return balance - item.amount;
+
+        }, 0);
 }
 
-#dashboard h2 {
-    font-size: 21px;
-    margin-bottom: 20px;
+
+// =================================
+// ADD CUSTOMER
+// =================================
+
+async function addCustomer() {
+
+    const name = prompt("Enter customer name:");
+
+    if (name === null || !name.trim()) {
+        alert("Customer name is required.");
+        return;
+    }
+
+    const phone = prompt("Enter customer phone number:");
+
+    if (phone === null || !phone.trim()) {
+        alert("Phone number is required.");
+        return;
+    }
+
+    await addRecord("customers", {
+        name: name.trim(),
+        phone: phone.trim(),
+        active: true,
+        createdAt: new Date().toISOString()
+    });
+
+    alert("Customer added successfully!");
+
+    await updateDashboard();
 }
 
-/* SUMMARY CARDS */
 
-.summary {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 25px;
+// =================================
+// DEPOSIT AND WITHDRAWAL
+// =================================
+
+async function makeTransaction(customer, type) {
+
+    const amountText = prompt("Enter amount:");
+
+    if (amountText === null) return;
+
+    const amount = Number(amountText.replace(/,/g, ""));
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert("Please enter a valid amount.");
+        return;
+    }
+
+    const method = prompt("Payment method: Cash or Transfer");
+
+    if (method === null) return;
+
+    const paymentMethod = method.trim().toLowerCase();
+
+    if (!["cash", "transfer"].includes(paymentMethod)) {
+        alert("Choose Cash or Transfer only.");
+        return;
+    }
+
+    const description = prompt("Enter description (optional):");
+
+    if (description === null) return;
+
+    const balance = await calculateBalance(customer.id);
+
+    if (type === "withdrawal" && amount > balance) {
+        alert("Insufficient customer balance.");
+        return;
+    }
+
+    await addRecord("transactions", {
+
+        customerId: customer.id,
+
+        type: type,
+
+        amount: amount,
+
+        method: paymentMethod,
+
+        description: description.trim(),
+
+        date: new Date().toISOString()
+
+    });
+
+    alert("Transaction recorded successfully!");
+
+    await updateDashboard();
 }
 
-.card {
-    background-color: white;
-    padding: 18px 12px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+
+// =================================
+// DISPLAY CUSTOMERS
+// =================================
+
+async function displayCustomers() {
+
+    const customers = await getAllRecords("customers");
+
+    const activeCustomers = customers.filter(
+        customer => customer.active
+    );
+
+    const container = document.getElementById("customerList");
+
+    container.innerHTML = "<h2>Customers</h2>";
+
+    if (activeCustomers.length === 0) {
+
+        container.innerHTML += "<p>No customers registered yet.</p>";
+
+        return;
+    }
+
+    for (const customer of activeCustomers) {
+
+        const balance = await calculateBalance(customer.id);
+
+        const card = document.createElement("div");
+
+        card.className = "customer-item";
+
+        const name = document.createElement("h3");
+        name.textContent = customer.name;
+
+        const phone = document.createElement("p");
+        phone.textContent = "Phone: " + customer.phone;
+
+        const money = document.createElement("p");
+        money.textContent = "Balance: " + formatMoney(balance);
+
+        const depositBtn = document.createElement("button");
+        depositBtn.textContent = "Deposit";
+
+        depositBtn.onclick = () => makeTransaction(customer, "deposit");
+
+        const withdrawBtn = document.createElement("button");
+        withdrawBtn.textContent = "Withdraw";
+
+        withdrawBtn.onclick = () => makeTransaction(customer, "withdrawal");
+
+        card.append(name, phone, money, depositBtn, withdrawBtn);
+
+        container.appendChild(card);
+    }
 }
 
-.card h3 {
-    font-size: 13px;
-    color: #64748b;
-    margin-bottom: 12px;
+
+// =================================
+// DELETE CUSTOMER
+// =================================
+
+async function deleteCustomer() {
+
+    const customers = await getAllRecords("customers");
+
+    const activeCustomers = customers.filter(
+        customer => customer.active
+    );
+
+    if (activeCustomers.length === 0) {
+        alert("No customers available.");
+        return;
+    }
+
+    const customerList = activeCustomers
+        .map((customer, index) =>
+            `${index + 1}. ${customer.name} - ${customer.phone}`
+        )
+        .join("\n");
+
+    const choice = prompt(
+        "Enter customer number to delete:\n\n" + customerList
+    );
+
+    if (choice === null) return;
+
+    const index = Number(choice) - 1;
+
+    if (
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= activeCustomers.length
+    ) {
+        alert("Invalid customer selection.");
+        return;
+    }
+
+    const customer = activeCustomers[index];
+
+    const balance = await calculateBalance(customer.id);
+
+    if (balance !== 0) {
+        alert("Customer still has a balance. Clear the balance before deleting.");
+        return;
+    }
+
+    if (!confirm("Delete " + customer.name + "?")) return;
+
+    customer.active = false;
+
+    await saveRecord("customers", customer);
+
+    alert("Customer deleted. Transaction history has been preserved.");
+
+    await updateDashboard();
 }
 
-.card p {
-    font-size: 21px;
-    font-weight: bold;
-    color: #142b42;
-    overflow-wrap: anywhere;
+
+// =================================
+// GENERAL TRANSACTION HISTORY
+// =================================
+
+async function displayTransactions() {
+
+    const transactions = await getAllRecords("transactions");
+
+    const customers = await getAllRecords("customers");
+
+    const container = document.getElementById("transactionHistory");
+
+    container.innerHTML = "<h2>General Customer Transactions</h2>";
+
+    if (transactions.length === 0) {
+
+        container.innerHTML += "<p>No transactions recorded yet.</p>";
+
+        return;
+    }
+
+    transactions.sort((a, b) =>
+        new Date(b.date) - new Date(a.date)
+    );
+
+    for (const item of transactions) {
+
+        const customer = customers.find(
+            person => person.id === item.customerId
+        );
+
+        const record = document.createElement("div");
+
+        record.className = "transaction-item";
+
+        const name = document.createElement("p");
+        name.textContent = "Customer: " + (customer ? customer.name : "Unknown");
+
+        const type = document.createElement("p");
+        type.textContent = "Type: " + item.type.toUpperCase();
+
+        const amount = document.createElement("p");
+        amount.textContent = "Amount: " + formatMoney(item.amount);
+
+        const method = document.createElement("p");
+        method.textContent = "Method: " + item.method.toUpperCase();
+
+        const description = document.createElement("p");
+        description.textContent = "Description: " + (item.description || "-");
+
+        const date = document.createElement("p");
+        date.textContent = "Date: " + new Date(item.date).toLocaleString();
+
+        record.append(name, type, amount, method, description, date);
+
+        container.appendChild(record);
+    }
 }
 
-/* MENU BUTTONS */
 
-.menu {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 30px;
+// =================================
+// UPDATE DASHBOARD
+// =================================
+
+async function updateDashboard() {
+
+    const customers = await getAllRecords("customers");
+
+    const activeCustomers = customers.filter(
+        customer => customer.active
+    );
+
+    let totalMoney = 0;
+
+    for (const customer of customers) {
+        totalMoney += await calculateBalance(customer.id);
+    }
+
+    document.getElementById("totalCustomers").textContent =
+        activeCustomers.length;
+
+    document.getElementById("totalMoney").textContent =
+        formatMoney(totalMoney);
+
+    await displayCustomers();
+
+    await displayTransactions();
 }
 
-.menu button {
-    width: 100%;
-    padding: 17px;
-    border: none;
-    border-radius: 10px;
-    background-color: #142b42;
-    color: white;
-    font-size: 15px;
-    font-weight: bold;
-    text-align: left;
-    cursor: pointer;
+
+// =================================
+// BUTTON CONNECTIONS
+// =================================
+
+document.getElementById("addCustomerBtn").onclick = addCustomer;
+
+document.getElementById("deleteCustomerBtn").onclick = deleteCustomer;
+
+document.getElementById("transactionsBtn").onclick = () => {
+
+    document.getElementById("transactionHistory").scrollIntoView({
+        behavior: "smooth"
+    });
+
+};
+
+
+// =================================
+// START APP
+// =================================
+
+async function startApp() {
+
+    try {
+
+        db = await openDatabase();
+
+        await updateDashboard();
+
+        console.log("MY LOCAL BANKING is ready.");
+
+    } catch (error) {
+
+        console.error("Database error:", error);
+
+        alert("Unable to open local database.");
+
+    }
 }
 
-.menu button:first-child {
-    background-color: #16845b;
-}
-
-.menu button:nth-child(2) {
-    background-color: #a34242;
-}
-
-/* CUSTOMER AND TRANSACTION SECTIONS */
-
-#customerList,
-#transactionHistory {
-    background-color: white;
-    padding: 18px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-    min-height: 80px;
-}
-
-#customerList h2,
-#transactionHistory h2 {
-    font-size: 17px;
-    margin-bottom: 12px;
-}
+startApp();
