@@ -280,6 +280,7 @@ card.append(
     withdrawBtn,
     historyBtn
 );
+        container.appendChild(card);
     }
 }
 
