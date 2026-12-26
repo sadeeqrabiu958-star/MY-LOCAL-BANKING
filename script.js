@@ -464,3 +464,20 @@ async function startApp() {
 }
 
 startApp();
+// REGISTER SERVICE WORKER
+
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener("load", () => {
+
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(() => {
+                console.log("Offline support is ready.");
+            })
+            .catch(error => {
+                console.error("Service Worker error:", error);
+            });
+
+    });
+
+}
