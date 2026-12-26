@@ -240,47 +240,30 @@ async function displayCustomers() {
 
     for (const customer of activeCustomers) {
 
-        const balance = await calculateBalance(customer.id);
-
         const card = document.createElement("div");
 
-        card.className = "customer-item";
+card.className = "customer-item";
 
-        const name = document.createElement("h3");
-        name.textContent = customer.name;
+const name = document.createElement("h3");
+name.textContent = customer.name;
+        name.style.cursor = "pointer";
+name.onclick = () => openCustomerAccount(customer.id);
 
-        const phone = document.createElement("p");
-        phone.textContent = "Phone: " + customer.phone;
+const phone = document.createElement("p");
+phone.textContent = "Phone: " + customer.phone;
 
-        const money = document.createElement("p");
-        money.textContent = "Balance: " + formatMoney(balance);
+const openBtn = document.createElement("button");
+openBtn.textContent = "Open Account";
 
-        const depositBtn = document.createElement("button");
-        depositBtn.textContent = "Deposit";
-
-        depositBtn.onclick = () => makeTransaction(customer, "deposit");
-
-        const withdrawBtn = document.createElement("button");
-withdrawBtn.textContent = "Withdraw";
-
-withdrawBtn.onclick = () => makeTransaction(customer, "withdrawal");
-
-
-const historyBtn = document.createElement("button");
-historyBtn.textContent = "View History";
-
-historyBtn.onclick = () => displayTransactions(customer.id);
-
+openBtn.onclick = () => openCustomerAccount(customer.id);
 
 card.append(
     name,
     phone,
-    money,
-    depositBtn,
-    withdrawBtn,
-    historyBtn
+    openBtn
 );
-        container.appendChild(card);
+
+container.appendChild(card);
     }
 }
 
