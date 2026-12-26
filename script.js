@@ -268,6 +268,60 @@ container.appendChild(card);
 }
 
 
+// ==============================
+// OPEN CUSTOMER ACCOUNT
+// ==============================
+
+async function openCustomerAccount(customerId) {
+
+    const customers = await getAllRecords("customers");
+
+    const customer = customers.find(
+        customer => customer.id === customerId && customer.active
+    );
+
+    if (!customer) {
+        return;
+    }
+
+    const balance = await calculateBalance(customerId);
+
+    const container = document.getElementById("customerList");
+
+    container.innerHTML = "<h2>Customer Account</h2>";
+
+    const name = document.createElement("h3");
+    name.textContent = customer.name;
+
+    const phone = document.createElement("p");
+    phone.textContent = "Phone: " + customer.phone;
+
+    const money = document.createElement("p");
+    money.textContent = "Current Balance: " + formatMoney(balance);
+
+    const depositBtn = document.createElement("button");
+    depositBtn.textContent = "Deposit";
+    depositBtn.onclick = () => makeTransaction(customer, "deposit");
+
+    const withdrawBtn = document.createElement("button");
+    withdrawBtn.textContent = "Withdraw";
+    withdrawBtn.onclick = () => makeTransaction(customer, "withdrawal");
+
+    const backBtn = document.createElement("button");
+    backBtn.textContent = "Back to Customers";
+    backBtn.onclick = () => displayCustomers();
+
+    container.append(
+        name,
+        phone,
+        money,
+        depositBtn,
+        withdrawBtn,
+        backBtn
+    );
+}
+
+
 // =================================
 // DELETE CUSTOMER
 // =================================
