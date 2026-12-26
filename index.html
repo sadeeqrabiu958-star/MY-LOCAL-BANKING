@@ -1,1 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <title>MY LOCAL BANKING</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="app">
+
+        <header>
+            <h1>MY LOCAL BANKING</h1>
+        </header>
+
+        <main id="dashboard">
+
+            <h2>Dashboard</h2>
+
+            <section class="summary">
+
+                <div class="card">
+                    <h3>Total Customers</h3>
+                    <p id="totalCustomers">0</p>
+                </div>
+
+                <div class="card">
+                    <h3>Total Customer Money</h3>
+                    <p id="totalMoney">₦0.00</p>
+                </div>
+
+            </section>
+
+            <section class="menu">
+
+                <button id="addCustomerBtn">
+                    Add Customer
+                </button>
+
+                <button id="deleteCustomerBtn">
+                    Delete Customer
+                </button>
+
+                <button id="transactionsBtn">
+                    General Customer Transactions
+                </button>
+
+            </section>
+
+            <section id="customerList">
+                <h2>Customers</h2>
+            </section>
+
+            <section id="transactionHistory">
+                <h2>General Transactions</h2>
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
