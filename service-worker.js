@@ -1,4 +1,4 @@
-const CACHE_NAME = "my-local-banking-v1";
+const CACHE_NAME = "my-local-banking-v2";
 
 const APP_FILES = [
     "./",
