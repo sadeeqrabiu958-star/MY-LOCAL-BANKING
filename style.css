@@ -169,3 +169,27 @@ header h1 {
     margin-bottom: 7px;
     overflow-wrap: anywhere;
 }
+.backup-section {
+    background-color: white;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 12px;
+}
+
+.backup-section h2 {
+    color: #142b42;
+    margin-bottom: 15px;
+}
+
+.backup-section button {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 8px;
+    background-color: #142b42;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+}
