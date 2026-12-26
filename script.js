@@ -447,7 +447,7 @@ async function displayTransactions() {
 // UPDATE DASHBOARD
 // =================================
 
-async function updateDashboard() {
+async function updateDashboard(customerId = null) {
 
     const customers = await getAllRecords("customers");
 
@@ -467,7 +467,11 @@ async function updateDashboard() {
     document.getElementById("totalMoney").textContent =
         formatMoney(totalMoney);
 
+    if (customerId !== null) {
+    await openCustomerAccount(customerId);
+} else {
     await displayCustomers();
+}
 
     await displayTransactions();
 }
