@@ -261,13 +261,25 @@ async function displayCustomers() {
         depositBtn.onclick = () => makeTransaction(customer, "deposit");
 
         const withdrawBtn = document.createElement("button");
-        withdrawBtn.textContent = "Withdraw";
+withdrawBtn.textContent = "Withdraw";
 
-        withdrawBtn.onclick = () => makeTransaction(customer, "withdrawal");
+withdrawBtn.onclick = () => makeTransaction(customer, "withdrawal");
 
-        card.append(name, phone, money, depositBtn, withdrawBtn);
 
-        container.appendChild(card);
+const historyBtn = document.createElement("button");
+historyBtn.textContent = "View History";
+
+historyBtn.onclick = () => displayTransactions(customer.id);
+
+
+card.append(
+    name,
+    phone,
+    money,
+    depositBtn,
+    withdrawBtn,
+    historyBtn
+);
     }
 }
 
